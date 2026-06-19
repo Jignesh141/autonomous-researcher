@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Web Research Orchestrator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #06080E;
+      --panel:     #0C1018;
+      --raised:    #131A26;
+      --border:    rgba(255,255,255,0.07);
+      --border-hi: rgba(255,255,255,0.14);
+      --text-1:    #E8EDF5;
+      --text-2:    #6B7A94;
+      --text-3:    #3A4460;
+      --blue:      #4F9EFF;
+      --green:     #34D399;
+      --amber:     #FBBF24;
+      --purple:    #A78BFA;
+      --teal:      #2DD4BF;
+      --orange:    #FB923C;
+      --pink:      #F472B6;
+      --red:       #F87171;
+    }
+
+    html { font-size: 15px; }
+    body {
+      background: var(--bg);
+      color: var(--text-1);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ── */
+    header {
+      padding: 32px 40px 28px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; flex-direction: column; gap: 4px; }
+    .brand h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #E8EDF5 0%, #A78BFA 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .brand p { font-size: 0.8rem; color: var(--text-2); }
+
+    .arch-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .arch-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      padding: 4px 10px;
+      border-radius: 20px;
+      border: 1px solid var(--border-hi);
+      color: var(--text-2);
+      white-space: nowrap;
+    }
+    .arch-arrow { color: var(--text-3); font-size: 0.8rem; }
+
+    /* ── Search ── */
+    .search-wrap {
+      padding: 24px 40px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 12px;
+    }
+    .search-input {
+      flex: 1;
+      background: var(--panel);
+      border: 1px solid var(--border-hi);
+      border-radius: 10px;
+      padding: 12px 18px;
+      color: var(--text-1);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .search-input::placeholder { color: var(--text-3); }
+    .search-input:focus { border-color: var(--purple); }
+    .search-btn {
+      background: var(--purple);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 24px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      white-space: nowrap;
+    }
+    .search-btn:hover { opacity: 0.88; }
+    .search-btn:active { transform: scale(0.97); }
+    .search-btn:disabled { opacity: 0.4; cursor: default; }
+
+    /* ── Main grid ── */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 0;
+      min-height: 0;
+    }
+    @media (max-width: 820px) { main { grid-template-columns: 1fr; } }
+
+    /* ── Pipeline panel ── */
+    .pipeline-panel {
+      border-right: 1px solid var(--border);
+      padding: 28px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      overflow-y: auto;
+    }
+    .panel-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-3);
+    }
+
+    /* ── Steps ── */
+    .pipeline { display: flex; flex-direction: column; gap: 2px; }
+
+    .step {
+      display: flex;
+      gap: 14px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      animation: stepIn 0.3s ease both;
+      position: relative;
+    }
+    @keyframes stepIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .step.active {
+      background: var(--panel);
+      border-color: var(--border-hi);
+    }
+    .step.done { background: rgba(255,255,255,0.02); }
+
+    .step-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .step-icon.spinning::after {
+      content: '';
+      position: absolute;
+      inset: -3px;
+      border-radius: 10px;
+      border: 2px solid transparent;
+      border-top-color: currentColor;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .step-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+    .step-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .step-name { font-size: 0.85rem; font-weight: 500; }
+    .step-detail { font-size: 0.78rem; color: var(--text-2); line-height: 1.5; }
+
+    .badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      font-weight: 500;
+      padding: 2px 8px;
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+    .badge-pass    { background: rgba(52,211,153,0.15); color: var(--green); }
+    .badge-revise  { background: rgba(251,191,36,0.15);  color: var(--amber); }
+    .badge-gather  { background: rgba(79,158,255,0.15);  color: var(--blue); }
+    .badge-running { background: rgba(167,139,250,0.15); color: var(--purple); }
+    .badge-done    { background: rgba(52,211,153,0.12);  color: var(--green); }
+    .badge-error   { background: rgba(248,113,113,0.15); color: var(--red); }
+
+    /* Score bar */
+    .score-wrap { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+    .score-bar-track {
+      flex: 1;
+      height: 4px;
+      background: var(--raised);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .score-bar-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
+    }
+    .score-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--text-2);
+      white-space: nowrap;
+    }
+
+    /* Sub-query chips */
+    .query-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+    .query-chip {
+      font-size: 0.7rem;
+      color: var(--text-2);
+      background: var(--raised);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 2px 8px;
+    }
+
+    /* ── Stats ── */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+      animation: stepIn 0.4s ease both;
+    }
+    .stat-cell { display: flex; flex-direction: column; gap: 3px; }
+    .stat-label { font-size: 0.68rem; color: var(--text-3); }
+    .stat-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-1);
+    }
+
+    /* ── Report panel ── */
+    .report-panel {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .report-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 32px 16px;
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .report-actions { display: flex; gap: 8px; }
+    .action-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.8rem;
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-hi);
+      background: transparent;
+      color: var(--text-2);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .action-btn:hover { background: var(--raised); color: var(--text-1); }
+    .action-btn:disabled { opacity: 0.3; cursor: default; }
+    .action-btn svg { width: 14px; height: 14px; }
+
+    .report-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px 40px;
+      font-size: 0.88rem;
+      line-height: 1.75;
+      color: var(--text-2);
+    }
+    .report-body.has-report { animation: fadeIn 0.5s ease both; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    /* Markdown styles */
+    .report-body h1, .report-body h2, .report-body h3 {
+      font-family: 'Syne', sans-serif;
+      color: var(--text-1);
+      margin: 1.6em 0 0.6em;
+      line-height: 1.3;
+    }
+    .report-body h1 { font-size: 1.4rem; font-weight: 700; }
+    .report-body h2 { font-size: 1.1rem; font-weight: 700; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .report-body h3 { font-size: 0.95rem; font-weight: 600; color: var(--purple); }
+    .report-body p  { margin: 0.7em 0; }
+    .report-body ul, .report-body ol { margin: 0.6em 0 0.6em 1.4em; }
+    .report-body li { margin: 0.3em 0; }
+    .report-body strong { color: var(--text-1); font-weight: 500; }
+    .report-body code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8em;
+      background: var(--raised);
+      border: 1px solid var(--border-hi);
+      border-radius: 4px;
+      padding: 1px 5px;
+      color: var(--teal);
+    }
+    .report-body hr { border: none; border-top: 1px solid var(--border); margin: 1.5em 0; }
+    .cite {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72em;
+      color: var(--blue);
+      background: rgba(79,158,255,0.1);
+      border-radius: 3px;
+      padding: 1px 4px;
+    }
+
+    /* Empty state */
+    .empty-state {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      color: var(--text-3);
+      text-align: center;
+    }
+    .empty-icon { font-size: 2.5rem; opacity: 0.3; }
+    .empty-text { font-size: 0.85rem; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--raised);
+      border: 1px solid var(--border-hi);
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 0.82rem;
+      color: var(--green);
+      animation: toastIn 0.2s ease;
+      z-index: 100;
+    }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>Web Research Orchestrator</h1>
+    <p>Self-correcting multi-agent research system</p>
+  </div>
+  <div class="arch-pills">
+    <span class="arch-pill">Planner</span>
+    <span class="arch-arrow">→</span>
+    <span class="arch-pill">Researcher ×N</span>
+    <span class="arch-arrow">→</span>
+    <span class="arch-pill">Synthesizer</span>
+    <span class="arch-arrow">→</span>
+    <span class="arch-pill">Reviewer</span>
+    <span class="arch-arrow">→</span>
+    <span class="arch-pill">Loop / End</span>
+  </div>
+</header>
+
+<div class="search-wrap">
+  <input id="topic-input" class="search-input" type="text"
+    placeholder="e.g. impact of AI on software engineering jobs" />
+  <button id="search-btn" class="search-btn">Research →</button>
+</div>
+
+<main>
+  <!-- Left: pipeline -->
+  <aside class="pipeline-panel">
+    <div class="panel-title">Pipeline</div>
+    <div class="pipeline" id="pipeline">
+      <div class="empty-state" style="padding: 40px 0;">
+        <div class="empty-icon">◎</div>
+        <div class="empty-text">Enter a topic to start researching</div>
+      </div>
+    </div>
+    <div id="stats-wrap" style="display:none">
+      <div class="stats-bar" id="stats-bar"></div>
+    </div>
+  </aside>
+
+  <!-- Right: report -->
+  <section class="report-panel">
+    <div class="report-top">
+      <div class="panel-title">Report</div>
+      <div class="report-actions">
+        <button class="action-btn" id="copy-btn" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copy
+        </button>
+        <button class="action-btn" id="download-btn" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download .md
+        </button>
+      </div>
+    </div>
+    <div class="report-body" id="report-body">
+      <div class="empty-state">
+        <div class="empty-icon">📄</div>
+        <div class="empty-text">Your cited research report will appear here</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  const pipeline  = document.getElementById('pipeline');
+  const reportBody = document.getElementById('report-body');
+  const searchBtn  = document.getElementById('search-btn');
+  const topicInput = document.getElementById('topic-input');
+  const copyBtn    = document.getElementById('copy-btn');
+  const downloadBtn = document.getElementById('download-btn');
+  const statsWrap  = document.getElementById('stats-wrap');
+  const statsBar   = document.getElementById('stats-bar');
+
+  let rawReport = '';
+  let startTime = 0;
+  let totalSources = 0;
+  let finalScore = 0;
+  let finalIter = 0;
+
+  // ── Icon SVGs ──
+  const ICONS = {
+    planning:  { bg: 'rgba(167,139,250,0.15)', color: '#A78BFA', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>' },
+    searching: { bg: 'rgba(45,212,191,0.15)', color: '#2DD4BF', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>' },
+    drafting:  { bg: 'rgba(251,146,60,0.15)',  color: '#FB923C', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>' },
+    reviewing: { bg: 'rgba(244,114,182,0.15)', color: '#F472B6', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/><path d="M8 11h6m-3-3v6"/></svg>' },
+    done:      { bg: 'rgba(52,211,153,0.15)',  color: '#34D399', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>' },
+    error:     { bg: 'rgba(248,113,113,0.15)', color: '#F87171', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>' },
+  };
+
+  // ── Markdown renderer ──
+  function renderMarkdown(md) {
+    let html = md
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/^#### (.+)$/gm, '<h3>$1</h3>')
+      .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+      .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+      .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.+?)\*/g, '<em>$1</em>')
+      .replace(/`(.+?)`/g, '<code>$1</code>')
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '<span style="color:var(--blue)">$1</span>')
+      .replace(/\[S(\d+)\]/g, '<span class="cite">[S$1]</span>')
+      .replace(/^---+$/gm, '<hr>')
+      .replace(/^- (.+)$/gm, '<li>$1</li>')
+      .replace(/^(\d+)\. (.+)$/gm, '<li>$2</li>')
+      .replace(/(<li>.*<\/li>\n?)+/g, m => `<ul>${m}</ul>`)
+      .replace(/\n{2,}/g, '</p><p>')
+      .replace(/\n/g, '<br>');
+    return `<p>${html}</p>`;
+  }
+
+  // ── Step builder ──
+  function addStep(type, name, detail, badgeHtml = '', extraHtml = '') {
+    const ic = ICONS[type] || ICONS.done;
+    const div = document.createElement('div');
+    div.className = 'step active';
+    div.id = `step-${type}-${Date.now()}`;
+    div.innerHTML = `
+      <div class="step-icon spinning" style="background:${ic.bg};color:${ic.color}">${ic.svg}</div>
+      <div class="step-body">
+        <div class="step-header">
+          <span class="step-name">${name}</span>
+          ${badgeHtml}
+        </div>
+        <div class="step-detail">${detail}</div>
+        ${extraHtml}
+      </div>`;
+    pipeline.appendChild(div);
+    div.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    return div;
+  }
+
+  function finalizeStep(el, type) {
+    el.querySelector('.step-icon').classList.remove('spinning');
+    el.classList.remove('active');
+    el.classList.add('done');
+  }
+
+  // ── Main handler ──
+  searchBtn.addEventListener('click', startResearch);
+  topicInput.addEventListener('keydown', e => { if (e.key === 'Enter') startResearch(); });
+
+  async function startResearch() {
+    const topic = topicInput.value.trim();
+    if (!topic) return;
+
+    // Reset
+    pipeline.innerHTML = '';
+    reportBody.innerHTML = '<div class="empty-state"><div class="empty-icon" style="opacity:0.15;animation:spin 2s linear infinite">◎</div><div class="empty-text">Researching…</div></div>';
+    statsWrap.style.display = 'none';
+    copyBtn.disabled = true;
+    downloadBtn.disabled = true;
+    rawReport = '';
+    totalSources = 0;
+    finalScore = 0;
+    finalIter = 0;
+    startTime = Date.now();
+    searchBtn.disabled = true;
+    searchBtn.textContent = 'Running…';
+
+    let activeStep = null;
+
+    try {
+      const resp = await fetch('/research', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ topic, max_iterations: 3, score_threshold: 0.85 }),
+      });
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const parts = buffer.split('\n\n');
+        buffer = parts.pop();
+
+        for (const part of parts) {
+          const line = part.trim();
+          if (!line.startsWith('data:')) continue;
+          const ev = JSON.parse(line.slice(5).trim());
+          handleEvent(ev);
+        }
+      }
+    } catch (err) {
+      if (activeStep) finalizeStep(activeStep, 'error');
+      addStep('error', 'Error', err.message);
+    }
+
+    searchBtn.disabled = false;
+    searchBtn.textContent = 'Research →';
+
+    function handleEvent(ev) {
+      if (activeStep) finalizeStep(activeStep, ev.type);
+
+      if (ev.type === 'planning') {
+        const chips = (ev.sub_queries || []).map(q =>
+          `<span class="query-chip">${q.length > 50 ? q.slice(0,50)+'…' : q}</span>`
+        ).join('');
+        activeStep = addStep('planning',
+          'Planning',
+          `Decomposed into ${ev.count} sub-queries`,
+          '<span class="badge badge-running">decomposing</span>',
+          `<div class="query-chips">${chips}</div>`
+        );
+      } else if (ev.type === 'searching') {
+        totalSources += ev.sources_found;
+        activeStep = addStep('searching',
+          'Searching',
+          `Gathered ${ev.sources_found} sources across ${ev.queries_run} parallel queries`,
+          `<span class="badge badge-running">${ev.sources_found} sources</span>`
+        );
+      } else if (ev.type === 'drafting') {
+        activeStep = addStep('drafting',
+          'Drafting',
+          `Writing cited report from ${totalSources} total sources`,
+          '<span class="badge badge-running">writing</span>'
+        );
+      } else if (ev.type === 'reviewing') {
+        finalScore = ev.score;
+        finalIter = ev.iteration;
+        const pct = Math.round(ev.score * 100);
+        const barColor = ev.score >= 0.85 ? 'var(--green)' : ev.score >= 0.6 ? 'var(--amber)' : 'var(--red)';
+        const decisionClass = { PASS: 'badge-pass', REVISE: 'badge-revise', GATHER_MORE: 'badge-gather' }[ev.decision] || 'badge-running';
+        const scoreBar = `
+          <div class="score-wrap">
+            <div class="score-bar-track">
+              <div class="score-bar-fill" style="width:0%;background:${barColor}" data-pct="${pct}"></div>
+            </div>
+            <span class="score-label">${pct}%</span>
+          </div>`;
+        activeStep = addStep('reviewing',
+          `Reviewing · iteration ${ev.iteration}`,
+          `${ev.grounding_issues} grounding issue(s) · ${ev.citation_issues} citation issue(s)`,
+          `<span class="badge ${decisionClass}">${ev.decision}</span>`,
+          scoreBar
+        );
+        // Animate score bar after render
+        requestAnimationFrame(() => {
+          const fill = activeStep.querySelector('.score-bar-fill');
+          if (fill) {
+            requestAnimationFrame(() => { fill.style.width = fill.dataset.pct + '%'; });
+          }
+        });
+      } else if (ev.type === 'done') {
+        rawReport = ev.report || '';
+        reportBody.innerHTML = renderMarkdown(rawReport);
+        reportBody.classList.add('has-report');
+        copyBtn.disabled = false;
+        downloadBtn.disabled = false;
+
+        // Stats bar
+        const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+        statsBar.innerHTML = `
+          <div class="stat-cell"><div class="stat-label">Sources</div><div class="stat-value">${totalSources}</div></div>
+          <div class="stat-cell"><div class="stat-label">Iterations</div><div class="stat-value">${finalIter}</div></div>
+          <div class="stat-cell"><div class="stat-label">Score</div><div class="stat-value" style="color:${finalScore>=0.85?'var(--green)':'var(--amber)'}">${Math.round(finalScore*100)}%</div></div>
+          <div class="stat-cell"><div class="stat-label">Time</div><div class="stat-value">${elapsed}s</div></div>`;
+        statsWrap.style.display = 'block';
+        activeStep = addStep('done', 'Complete', 'Research finished successfully', '<span class="badge badge-done">done</span>');
+        finalizeStep(activeStep, 'done');
+        activeStep = null;
+      } else if (ev.type === 'error') {
+        activeStep = addStep('error', 'Error', ev.message || 'Unknown error');
+        finalizeStep(activeStep, 'error');
+        activeStep = null;
+      }
+    }
+  }
+
+  // ── Copy ──
+  copyBtn.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(rawReport);
+    showToast('Copied to clipboard');
+  });
+
+  // ── Download ──
+  downloadBtn.addEventListener('click', () => {
+    const topic = topicInput.value.trim() || 'report';
+    const fname = topic.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '').slice(0, 60) + '.md';
+    const blob = new Blob([rawReport], { type: 'text/markdown' });
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: fname });
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast(`Downloaded ${fname}`);
+  });
+
+  function showToast(msg) {
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2500);
+  }
+</script>
+</body>
+</html>
